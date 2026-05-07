@@ -1,0 +1,75 @@
+name: Deploy Infrastructure
+
+on:
+  push:
+    branches: [main]
+    paths: ['infra/**']
+  pull_request:
+    branches: [main]
+    paths: ['infra/**']
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AZURE_SUBSCRIPTION_ID: 'd978fb46-d408-4e80-b1a1-db3bb535cfba'
+  AZURE_RG: 'rg-fabrikam-claims'
+  AZURE_REGION: 'westus3'
+  TEMPLATE_FILE: 'infra/main.bicep'
+
+jobs:
+  validate:
+    name: Validate Bicep
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Bicep Lint
+        uses: azure/CLI@v2
+        with:
+          inlineScript: |
+            az bicep build --file ${{ env.TEMPLATE_FILE }}
+
+      - name: What-If Deployment
+        uses: azure/CLI@v2
+        with:
+          inlineScript: |
+            az deployment group what-if \
+              --resource-group ${{ env.AZURE_RG }} \
+              --template-file ${{ env.TEMPLATE_FILE }} \
+              --parameters adminPassword=${{ secrets.VM_ADMIN_PASSWORD }}
+
+  deploy:
+    name: Deploy to Azure
+    needs: validate
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy Bicep
+        uses: azure/CLI@v2
+        with:
+          inlineScript: |
+            az deployment group create \
+              --resource-group ${{ env.AZURE_RG }} \
+              --template-file ${{ env.TEMPLATE_FILE }} \
+              --parameters adminPassword=${{ secrets.VM_ADMIN_PASSWORD }} \
+              --name 'deploy-${{ github.run_number }}'
