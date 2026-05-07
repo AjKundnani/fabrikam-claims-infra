@@ -6,7 +6,7 @@ param location string = resourceGroup().location
 param environment string = 'production'
 
 @description('Application identifier for tagging')
-param applicationName string = 'claims-processor'
+param applicationName string = 'claims-processor-new'
 
 @secure()
 @description('Administrator password for VM resources')
