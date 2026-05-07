@@ -6,7 +6,7 @@ param location string = resourceGroup().location
 param environment string = 'production'
 
 @description('Application identifier for tagging')
-param applicationName string = 'claims-processor'
+param applicationName string = 'claims-processor-new'
 
 @secure()
 @description('Administrator password for VM resources')
@@ -146,6 +146,8 @@ resource nsgData 'Microsoft.Network/networkSecurityGroups@2023-09-01' = {
 // ─── API Processing Tier (VMSS) ─────────────────────────────────────────────
 
 resource vmssApiTier 'Microsoft.Compute/virtualMachineScaleSets@2024-03-01' = {
+  zones: ['1', '2', '3']
+
   name: 'vmss-fabrikam-api-${environment}'
   location: location
   sku: {
