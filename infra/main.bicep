@@ -146,6 +146,8 @@ resource nsgData 'Microsoft.Network/networkSecurityGroups@2023-09-01' = {
 // ─── API Processing Tier (VMSS) ─────────────────────────────────────────────
 
 resource vmssApiTier 'Microsoft.Compute/virtualMachineScaleSets@2024-03-01' = {
+  zones: ['1', '2', '3']
+
   name: 'vmss-fabrikam-api-${environment}'
   location: location
   sku: {
